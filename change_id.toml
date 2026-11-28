@@ -1,6 +1,6 @@
 # Все пути считаются от расположения change_id.py, независимо от текущей папки.
 [database]
-host = "localhost" #"188.134.70.190"
+host = "127.0.0.1" #"188.134.70.190"
 port = 3306
 user = "master"
 name = "cyberwall"
@@ -23,7 +23,7 @@ attempts = 5
 [printer]
 library_path = "../CyberpunkIdPrinter/src"
 timini_path = "../TiMini-Print"
-address = "EB:11:06:26:77:26"
+address = "1A:11:27:25:49:53" #"EB:11:06:26:77:26"
 timeout = 20.0
 scan_timeout = 10.0
 # Число попыток, ожидаемых перед печатью (включая текущую фоновую).
