@@ -15,7 +15,7 @@ attempts = 2
 
 [reader]
 library_path = "../CyberpunkPcRfidReader/wcopy_reader_package"
-timeout_ms = 750
+timeout_ms = 2000
 poll_interval = 0.25
 # «Нет карты» не расходует попытки и не ограничено по времени.
 attempts = 5
