@@ -301,15 +301,15 @@ class StorageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'config.toml'
             self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], 300)
-            path.write_text('[printer]\\nfeed_mm=10\\n', encoding='utf-8')
+            path.write_text('[printer]\nfeed_mm=10\n', encoding='utf-8')
             self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], 300)
             for value in ('0', '412', '65535'):
                 with self.subTest(value=value):
-                    path.write_text('[printer]\\ncalibration_threshold=' + value + '\\n', encoding='utf-8')
+                    path.write_text('[printer]\ncalibration_threshold=' + value + '\n', encoding='utf-8')
                     self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], int(value))
             for value in ('-1', '65536', '300.0', 'true', '"300"', 'nan'):
                 with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'calibration_threshold'):
-                    path.write_text('[printer]\\ncalibration_threshold=' + value + '\\n', encoding='utf-8')
+                    path.write_text('[printer]\ncalibration_threshold=' + value + '\n', encoding='utf-8')
                     m.load_config(path)
 
     def test_blank_mode_config_rejected(self):
