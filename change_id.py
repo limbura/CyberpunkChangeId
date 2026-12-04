@@ -27,7 +27,7 @@ import warnings
 from dataclasses import asdict, dataclass, replace
 from enum import Enum
 
-__version__ = "1.0.5"
+__version__ = "1.1.0"
 
 BASE = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 LOG = logging.getLogger("change_id")
