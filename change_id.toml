@@ -42,6 +42,7 @@ retract_mm = 25.0
 position_timeout = 20.0
 settle_seconds = 3.0
 motion_settle_seconds = 5.0
+calibration_threshold = 300    # Порог датчика калибровки F0, целое число 0…65535 (DEC).
 
 [logging]
 # Диагностический журнал. Сохранение состояния работает всегда.

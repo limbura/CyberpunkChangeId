@@ -45,7 +45,7 @@ DEFAULTS = {
                 "width_mm": 40.0, "height_mm": 30.0, "offset_x_mm": 0.0,
                 "feed_mm": 15.0, "retract_mm": 25.0,
                 "position_timeout": 20.0, "settle_seconds": 3.0,
-                "motion_settle_seconds": 5.0},
+                "motion_settle_seconds": 5.0, "calibration_threshold": 300},
     "logging": {"enabled": False},
 }
 FAULTS = {"paper_out": "Нет бумаги или открыта крышка принтера",
@@ -449,12 +449,15 @@ class Printer:
     def create(self):
         from cyberwall_id_printer import LabelPrinter, LabelSettings, MediaConfig, PaperType
         c = self.config
+        if not hasattr(LabelSettings, "calibration_threshold"):
+            raise RuntimeError("Обнови CyberpunkIdPrinter: требуется LabelSettings с параметром calibration_threshold.")
         self.device = LabelPrinter(
             timini_path=str((BASE / c["timini_path"]).resolve()),
             media=MediaConfig(paper_type=PaperType.LABELS,
                               **{k: c[k] for k in ("width_mm", "height_mm", "roll_width_mm", "offset_x_mm")}),
             settings=LabelSettings(**{k: c[k] for k in (
-                "feed_mm", "retract_mm", "position_timeout", "settle_seconds", "motion_settle_seconds")}),
+                "feed_mm", "retract_mm", "position_timeout", "settle_seconds", "motion_settle_seconds",
+                "calibration_threshold")}),
             timeout=c["timeout"], scan_timeout=c["scan_timeout"],
             connect_attempts=1,  # Retry budget belongs to this service, not the backend.
             on_event=lambda event: LOG.debug("printer %s", event))
@@ -780,6 +783,8 @@ def load_config(path):
         if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
             raise ValueError("printer." + key)
     p = config["printer"]
+    if type(p["calibration_threshold"]) is not int or not 0 <= p["calibration_threshold"] <= 65535:
+        raise ValueError("printer.calibration_threshold: целое число 0…65535")
     if p["mode"] not in {"id-name", "id-only"}:
         raise ValueError("Only populated label modes are allowed")
     if p["width_mm"] > p["roll_width_mm"] or min(p["settle_seconds"], p["motion_settle_seconds"]) < 2:
@@ -842,7 +847,9 @@ def release_self_test(config_path):
     import bleak.backends.winrt.client
     import bleak.backends.winrt.scanner
     from PIL import Image
-    from cyberwall_id_printer import LabelPrinter, NameTruncatedWarning, InvalidNameWarning
+    from cyberwall_id_printer import LabelPrinter, LabelSettings, NameTruncatedWarning, InvalidNameWarning
+    if not hasattr(LabelSettings, "calibration_threshold"):
+        raise RuntimeError("Bundled CyberpunkIdPrinter lacks LabelSettings.calibration_threshold")
     from cyberwall_id_printer.backends.timini import _imports
     catalog, *_ = _imports(None)
     catalog.load()

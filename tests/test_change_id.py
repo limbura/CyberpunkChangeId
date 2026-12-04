@@ -297,6 +297,21 @@ class StorageTests(unittest.TestCase):
             m.LOG.error('should not be written')
             self.assertFalse(list(Path(directory).iterdir()))
 
+    def test_calibration_threshold_config(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'config.toml'
+            self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], 300)
+            path.write_text('[printer]\\nfeed_mm=10\\n', encoding='utf-8')
+            self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], 300)
+            for value in ('0', '412', '65535'):
+                with self.subTest(value=value):
+                    path.write_text('[printer]\\ncalibration_threshold=' + value + '\\n', encoding='utf-8')
+                    self.assertEqual(m.load_config(path)['printer']['calibration_threshold'], int(value))
+            for value in ('-1', '65536', '300.0', 'true', '"300"', 'nan'):
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'calibration_threshold'):
+                    path.write_text('[printer]\\ncalibration_threshold=' + value + '\\n', encoding='utf-8')
+                    m.load_config(path)
+
     def test_blank_mode_config_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'config.toml'
@@ -411,6 +426,29 @@ class PrinterServiceTests(unittest.IsolatedAsyncioTestCase):
         p = m.Printer(c)
         self.addAsyncCleanup(p.close)
         return p
+
+    async def test_calibration_threshold_passed_to_label_printer(self):
+        from dataclasses import dataclass
+        @dataclass
+        class Settings:
+            feed_mm: float
+            retract_mm: float
+            position_timeout: float
+            settle_seconds: float
+            motion_settle_seconds: float
+            calibration_threshold: int = 300
+        api = SimpleNamespace(LabelSettings=Settings, LabelPrinter=Mock(),
+                              MediaConfig=Mock(), PaperType=SimpleNamespace(LABELS='labels'))
+        for threshold in (300, 412):
+            with self.subTest(threshold=threshold):
+                printer = m.Printer(dict(m.DEFAULTS['printer'], calibration_threshold=threshold))
+                with patch.dict(sys.modules, {'cyberwall_id_printer': api}):
+                    printer.create()
+                self.assertEqual(api.LabelPrinter.call_args.kwargs['settings'].calibration_threshold, threshold)
+        api.LabelSettings = object
+        with patch.dict(sys.modules, {'cyberwall_id_printer': api}):
+            with self.assertRaisesRegex(RuntimeError, 'calibration_threshold'):
+                m.Printer(dict(m.DEFAULTS['printer'])).create()
 
     async def test_start_connects_without_printing(self):
         p = self.make_printer()
